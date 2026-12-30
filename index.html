@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0c1320">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23121c2e' stroke='%23e4c79c' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e4c79c'/%3E%3C/svg%3E">
+  <title>Privater Bereich</title>
+  <style>
+    :root {
+      --bg-deep: #090e18;
+      --bg-mid: #121c2e;
+      --surface: rgba(18, 27, 44, 0.72);
+      --surface-border: rgba(222, 236, 255, 0.14);
+      --surface-highlight: rgba(255, 255, 255, 0.05);
+      --text-primary: #f3f6fb;
+      --text-secondary: #a8b7ce;
+      --text-muted: #7f91ad;
+      --accent: #e4c79c;
+      --accent-soft: rgba(228, 199, 156, 0.18);
+      --accent-strong: #f2dab5;
+      --frost: #c9ddf4;
+      --danger: #f0a1a8;
+      --serif: 'New York', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: clamp(1rem, 4vw, 2rem);
+      background:
+        radial-gradient(ellipse 80% 55% at 50% -10%, rgba(164, 198, 238, 0.18), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 85% 95%, rgba(228, 199, 156, 0.11), transparent 65%),
+        linear-gradient(175deg, #0b111e 0%, #10192a 55%, #0a101b 100%);
+      overflow-x: hidden;
+    }
+
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+
+    body.unlocked #snow-canvas {
+      opacity: 1;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 28rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 1.75rem;
+      padding: clamp(1.75rem, 5vw, 2.5rem);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Visually hidden utility (Modern Web Guidance) */
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    /* Locked & Loading states */
+    .state-view {
+      text-align: center;
+      padding: 1.25rem 0.5rem;
+    }
+
+    .state-icon {
+      width: 3.5rem;
+      height: 3.5rem;
+      margin: 0 auto 1.25rem;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(201, 221, 244, 0.08);
+      border: 1px solid rgba(201, 221, 244, 0.16);
+      color: var(--frost);
+    }
+
+    .state-view h1 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 1.65rem;
+      margin: 0 0 0.6rem;
+      letter-spacing: 0.01em;
+    }
+
+    .state-view p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+
+    .loading-bar {
+      width: 100%;
+      height: 4px;
+      margin-top: 1.25rem;
+      border: 0;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(201, 221, 244, 0.14);
+      appearance: none;
+    }
+
+    .loading-bar::-webkit-progress-bar {
+      background: rgba(201, 221, 244, 0.14);
+      border-radius: 999px;
+    }
+
+    .loading-bar::-webkit-progress-value {
+      background: linear-gradient(90deg, var(--frost), var(--accent));
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .loading-bar::-moz-progress-bar {
+      background: linear-gradient(90deg, var(--frost), var(--accent));
+      border-radius: 999px;
+    }
+
+    /* Unlocked player view */
+    .player-view {
+      animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .header-area {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+
+    .emblem {
+      width: 3.75rem;
+      height: 3.75rem;
+      margin: 0 auto 1.15rem;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 35% 30%, rgba(228, 199, 156, 0.22), rgba(201, 221, 244, 0.06));
+      border: 1px solid rgba(228, 199, 156, 0.3);
+      color: var(--accent-strong);
+      box-shadow: 0 0 32px rgba(228, 199, 156, 0.12);
+    }
+
+    .emblem svg {
+      width: 1.75rem;
+      height: 1.75rem;
+      transition: transform 0.6s ease;
+    }
+
+    body.playing .emblem svg {
+      animation: slowSpin 26s linear infinite;
+    }
+
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .dedication {
+      margin: 0 0 0.35rem;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 1.08rem;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .track-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(1.9rem, 6vw, 2.35rem);
+      line-height: 1.15;
+      letter-spacing: 0.015em;
+      color: var(--text-primary);
+    }
+
+    .track-meta {
+      margin: 0.45rem 0 0;
+      font-size: 0.85rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Waveform + Native Accessible Range Slider */
+    .scrubber-wrap {
+      margin: 1.5rem 0 0.5rem;
+    }
+
+    .waveform {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      height: 3.4rem;
+      padding: 0 2px;
+      margin-bottom: -0.75rem;
+      pointer-events: none;
+    }
+
+    .wave-bar {
+      flex: 1 1 0;
+      min-width: 2px;
+      border-radius: 999px;
+      background: rgba(201, 221, 244, 0.22);
+      transition: background-color 0.16s ease, transform 0.2s ease;
+    }
+
+    .wave-bar.played {
+      background: var(--accent);
+    }
+
+    .wave-bar.current {
+      background: var(--accent-strong);
+      transform: scaleY(1.08);
+    }
+
+    /* Accessible Range Slider (Modern Web Guidance) */
+    input[type="range"].seek-slider {
+      --slider-track-size: 0.3rem;
+      --slider-thumb-size: 0.95rem;
+      --slider-track-radius: 999px;
+      --slider-thumb-radius: 50%;
+      --slider-track-color: rgba(201, 221, 244, 0.22);
+      --slider-fill-color: var(--accent);
+      --slider-thumb-color: var(--accent-strong);
+      --slider-direction: to right;
+      --attr-min: attr(min type(<number>), 0);
+      --attr-max: attr(max type(<number>), 100);
+      --control-value: attr(value type(<number>), 0);
+      --slider-progress: calc(
+        progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+      );
+
+      appearance: none;
+      inline-size: 100%;
+      block-size: 2.5rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    @supports not (opacity: progress(1, 0, 100)) {
+      input[type="range"].seek-slider {
+        --slider-progress: calc(
+          (var(--control-value) - var(--attr-min)) /
+          (var(--attr-max) - var(--attr-min)) * 100%
+        );
+      }
+    }
+
+    input[type="range"].seek-slider::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: linear-gradient(
+        var(--slider-direction),
+        var(--slider-fill-color) var(--slider-progress),
+        var(--slider-track-color) var(--slider-progress)
+      );
+    }
+
+    input[type="range"].seek-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      margin-block-start: calc(
+        (var(--slider-track-size) - var(--slider-thumb-size)) / 2
+      );
+      border: 0;
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+      box-shadow: 0 0 10px rgba(228, 199, 156, 0.55);
+    }
+
+    input[type="range"].seek-slider::-moz-range-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-track-color);
+    }
+
+    input[type="range"].seek-slider::-moz-range-progress {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-fill-color);
+    }
+
+    input[type="range"].seek-slider::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 0;
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+      box-shadow: 0 0 10px rgba(228, 199, 156, 0.55);
+    }
+
+    input[type="range"].seek-slider:focus-visible {
+      outline: 2px solid var(--accent-strong);
+      outline-offset: 4px;
+      border-radius: 6px;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      margin-top: -0.25rem;
+    }
+
+    /* Transport Controls */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+      margin: 1.5rem 0 1.75rem;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+
+    :where(button, a:any-link):focus-visible {
+      outline: 2px solid var(--accent-strong);
+      outline-offset: 3px;
+    }
+
+    .icon-btn {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(222, 236, 255, 0.1);
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(222, 236, 255, 0.22);
+    }
+
+    .icon-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .icon-btn[aria-pressed="true"] {
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      border-color: rgba(228, 199, 156, 0.42);
+    }
+
+    .play-btn {
+      inline-size: 4.25rem;
+      block-size: 4.25rem;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #f2dbb6 0%, #d8b37c 100%);
+      color: #131a29;
+      box-shadow:
+        0 10px 28px rgba(228, 199, 156, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.18s ease, box-shadow 0.25s ease, opacity 0.2s ease;
+    }
+
+    .play-btn:hover:not(:disabled) {
+      transform: scale(1.04);
+      box-shadow: 0 12px 34px rgba(228, 199, 156, 0.38);
+    }
+
+    .play-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .play-btn:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    body.playing .play-btn {
+      box-shadow:
+        0 0 0 8px rgba(228, 199, 156, 0.11),
+        0 12px 32px rgba(228, 199, 156, 0.34);
+    }
+
+    .audio-prep {
+      text-align: center;
+      margin: -0.5rem 0 1.25rem;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    /* Divider & Downloads */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(222, 236, 255, 0.15), transparent);
+      margin: 0 0 1.35rem;
+    }
+
+    .download-label {
+      margin: 0 0 0.75rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .download-grid {
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .dl-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      width: 100%;
+      min-block-size: 3.1rem;
+      padding: 0.75rem 1.05rem;
+      border-radius: 0.95rem;
+      text-align: left;
+      text-decoration: none;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .dl-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .dl-btn.primary {
+      background: rgba(228, 199, 156, 0.14);
+      border: 1px solid rgba(228, 199, 156, 0.34);
+      color: var(--text-primary);
+    }
+
+    .dl-btn.primary:hover:not(:disabled) {
+      background: rgba(228, 199, 156, 0.22);
+      border-color: rgba(228, 199, 156, 0.52);
+    }
+
+    .dl-btn.secondary {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(222, 236, 255, 0.12);
+      color: var(--text-primary);
+    }
+
+    .dl-btn.secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(222, 236, 255, 0.24);
+    }
+
+    .dl-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .dl-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .dl-title {
+      font-size: 0.93rem;
+      font-weight: 500;
+    }
+
+    .dl-sub {
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+    }
+
+    .dl-icon {
+      flex-shrink: 0;
+      color: var(--accent);
+    }
+
+    .dl-btn.secondary .dl-icon {
+      color: var(--frost);
+    }
+
+    .status-note {
+      min-height: 1.25rem;
+      margin: 0.85rem 0 0;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+
+    .status-note.error {
+      color: var(--danger);
+    }
+
+    @media (pointer: coarse) {
+      .icon-btn {
+        min-inline-size: 3rem;
+        min-block-size: 3rem;
+      }
+      input[type="range"].seek-slider {
+        --slider-thumb-size: 1.15rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #snow-canvas {
+        display: none;
+      }
+      .player-view, body.playing .emblem svg {
+        animation: none;
+      }
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <main>
+    <div class="card">
+      <!-- Locked view (default when no valid QR key is present) -->
+      <section id="locked-view" class="state-view" hidden>
+        <div class="state-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="9" rx="2"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          </svg>
+        </div>
+        <h1>Privater Bereich</h1>
+        <p id="locked-message">Dieser Inhalt ist geschützt und lässt sich nur über den zugehörigen QR-Code öffnen.</p>
+      </section>
+
+      <!-- Initial unlock / loading view -->
+      <section id="loading-view" class="state-view">
+        <div class="state-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M4.93 4.93l14.14 14.14M2 12h20M19.07 4.93L4.93 19.07"/>
+          </svg>
+        </div>
+        <h1>Wird geöffnet …</h1>
+        <p>Einen kurzen Moment.</p>
+        <progress id="init-progress" class="loading-bar" max="100" value="25" aria-label="Ladefortschritt"></progress>
+      </section>
+
+      <!-- Unlocked music player view -->
+      <section id="player-view" class="player-view" hidden>
+        <header class="header-area">
+          <div class="emblem" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="2" x2="12" y2="22"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+              <line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/>
+              <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"/>
+            </svg>
+          </div>
+          <p id="track-subtitle" class="dedication"></p>
+          <h1 id="track-title" class="track-title"></h1>
+          <p id="track-instruments" class="track-meta"></p>
+        </header>
+
+        <audio id="audio-el" preload="auto" playsinline></audio>
+
+        <div class="scrubber-wrap">
+          <div id="waveform" class="waveform" aria-hidden="true"></div>
+          <label for="seek-slider" class="visually-hidden">Wiedergabeposition</label>
+          <input
+            id="seek-slider"
+            class="seek-slider"
+            type="range"
+            min="0"
+            max="100"
+            step="0.1"
+            value="0"
+            aria-valuetext="0 Minuten 0 Sekunden"
+            disabled
+          >
+          <div class="time-row">
+            <span id="time-current">0:00</span>
+            <span id="time-total">0:00</span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="rewind-btn" class="icon-btn" type="button" aria-label="10 Sekunden zurück" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+              <text x="12" y="15.5" text-anchor="middle" font-size="7" font-weight="600" stroke="none" fill="currentColor">10</text>
+            </svg>
+          </button>
+
+          <button id="play-btn" class="play-btn" type="button" aria-label="Abspielen" disabled>
+            <svg id="icon-play" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-left:2px;">
+              <path d="M6.5 4.8c0-.9.98-1.45 1.75-.98l11.2 6.8a1.15 1.15 0 0 1 0 1.96l-11.2 6.8c-.77.47-1.75-.08-1.75-.98V4.8Z"/>
+            </svg>
+            <svg id="icon-pause" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+              <rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/>
+              <rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/>
+            </svg>
+          </button>
+
+          <button id="loop-btn" class="icon-btn" type="button" aria-label="Wiederholen" aria-pressed="false" disabled>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 2l4 4-4 4"/>
+              <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
+              <path d="M7 22l-4-4 4-4"/>
+              <path d="M21 13v1a4 4 0 0 1-4 4H3"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="audio-prep" class="audio-prep">
+          <span id="prep-text">Audio wird geladen …</span>
+          <progress id="audio-progress" class="loading-bar" max="100" value="0" aria-label="Audio-Ladefortschritt"></progress>
+        </div>
+
+        <div class="divider"></div>
+
+        <p class="download-label">Für immer behalten</p>
+        <div class="download-grid">
+          <button id="dl-mp3-btn" class="dl-btn primary" type="button" disabled>
+            <span class="dl-text">
+              <span class="dl-title">Als MP3 herunterladen</span>
+              <span id="dl-mp3-sub" class="dl-sub">320 kbps · Ideal fürs Handy</span>
+            </span>
+            <svg class="dl-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"/>
+              <path d="M7 11l5 5 5-5"/>
+              <path d="M5 20h14"/>
+            </svg>
+          </button>
+
+          <button id="dl-wav-btn" class="dl-btn secondary" type="button" disabled>
+            <span class="dl-text">
+              <span class="dl-title">Originalqualität (WAV)</span>
+              <span id="dl-wav-sub" class="dl-sub">Verlustfreies Studio-Master</span>
+            </span>
+            <svg class="dl-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"/>
+              <path d="M7 11l5 5 5-5"/>
+              <path d="M5 20h14"/>
+            </svg>
+          </button>
+        </div>
+
+        <p id="status-note" class="status-note" aria-live="polite"></p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+
+      const lockedView = $('locked-view');
+      const lockedMessage = $('locked-message');
+      const loadingView = $('loading-view');
+      const initProgress = $('init-progress');
+      const playerView = $('player-view');
+
+      const trackTitle = $('track-title');
+      const trackSubtitle = $('track-subtitle');
+      const trackInstruments = $('track-instruments');
+
+      const audioEl = $('audio-el');
+      const waveformEl = $('waveform');
+      const seekSlider = $('seek-slider');
+      const timeCurrent = $('time-current');
+      const timeTotal = $('time-total');
+
+      const playBtn = $('play-btn');
+      const iconPlay = $('icon-play');
+      const iconPause = $('icon-pause');
+      const rewindBtn = $('rewind-btn');
+      const loopBtn = $('loop-btn');
+
+      const audioPrep = $('audio-prep');
+      const prepText = $('prep-text');
+      const audioProgress = $('audio-progress');
+
+      const dlMp3Btn = $('dl-mp3-btn');
+      const dlMp3Sub = $('dl-mp3-sub');
+      const dlWavBtn = $('dl-wav-btn');
+      const dlWavSub = $('dl-wav-sub');
+      const statusNote = $('status-note');
+
+      let cryptoKey = null;
+      let meta = null;
+      let mp3BlobUrl = null;
+      let wavBlobUrl = null;
+      let waveBars = [];
+      let isSeeking = false;
+
+      function formatTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${String(s).padStart(2, '0')}`;
+      }
+
+      function formatTimeVerbose(sec) {
+        const m = Math.floor((sec || 0) / 60);
+        const s = Math.floor((sec || 0) % 60);
+        return `${m} ${m === 1 ? 'Minute' : 'Minuten'} ${s} ${s === 1 ? 'Sekunde' : 'Sekunden'}`;
+      }
+
+      function formatMB(bytes) {
+        return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
+      }
+
+      function base64UrlToBytes(b64url) {
+        const base64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+        const pad = base64.length % 4 === 0 ? '' : '='.repeat(4 - (base64.length % 4));
+        const bin = atob(base64 + pad);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function extractKeyFromUrl() {
+        const hash = window.location.hash.replace(/^#/, '');
+        if (!hash) return null;
+        const params = new URLSearchParams(hash);
+        const k = params.get('k');
+        if (k && /^[A-Za-z0-9_-]{40,64}$/.test(k)) return k;
+        return null;
+      }
+
+      function showLocked(msg) {
+        loadingView.hidden = true;
+        playerView.hidden = true;
+        if (msg) lockedMessage.textContent = msg;
+        lockedView.hidden = false;
+      }
+
+      async function fetchWithProgress(url, onProgress) {
+        const res = await fetch(url, { cache: 'force-cache' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const total = Number(res.headers.get('content-length') || 0);
+        if (!res.body || !total || !onProgress) {
+          const buf = await res.arrayBuffer();
+          if (onProgress) onProgress(100);
+          return new Uint8Array(buf);
+        }
+        const reader = res.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.length;
+          onProgress(Math.min(99, Math.round((received / total) * 100)));
+        }
+        const out = new Uint8Array(received);
+        let offset = 0;
+        for (const c of chunks) {
+          out.set(c, offset);
+          offset += c.length;
+        }
+        onProgress(100);
+        return out;
+      }
+
+      async function decryptBytes(encBytes) {
+        if (encBytes.byteLength < 29) throw new Error('Ungültige Daten');
+        const iv = encBytes.subarray(0, 12);
+        const ciphertext = encBytes.subarray(12);
+        const plain = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv },
+          cryptoKey,
+          ciphertext
+        );
+        return new Uint8Array(plain);
+      }
+
+      function syncSliderVisuals() {
+        const min = Number(seekSlider.min || 0);
+        const max = Number(seekSlider.max || 100) || 100;
+        const val = Number(seekSlider.value || 0);
+        seekSlider.style.setProperty('--attr-min', String(min));
+        seekSlider.style.setProperty('--attr-max', String(max));
+        seekSlider.style.setProperty('--control-value', String(val));
+        seekSlider.setAttribute(
+          'aria-valuetext',
+          `${formatTimeVerbose(val)} von ${formatTimeVerbose(max)}`
+        );
+
+        const ratio = max > 0 ? val / max : 0;
+        const activeIdx = Math.floor(ratio * waveBars.length);
+        for (let i = 0; i < waveBars.length; i++) {
+          const bar = waveBars[i];
+          bar.classList.toggle('played', i < activeIdx);
+          bar.classList.toggle('current', i === activeIdx && ratio > 0 && ratio < 1);
+        }
+      }
+
+      function buildWaveform(peaks) {
+        waveformEl.replaceChildren();
+        waveBars = peaks.map((p) => {
+          const bar = document.createElement('span');
+          bar.className = 'wave-bar';
+          bar.style.height = `${Math.round(p * 100)}%`;
+          waveformEl.appendChild(bar);
+          return bar;
+        });
+      }
+
+      function triggerDownload(blobUrl, filename) {
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      function setStatus(text, isError = false) {
+        statusNote.textContent = text;
+        statusNote.classList.toggle('error', isError);
+      }
+
+      function startSnow() {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const canvas = $('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        let w = 0, h = 0;
+        const flakes = [];
+        const count = 42;
+
+        function resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = window.innerWidth;
+          h = window.innerHeight;
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        resize();
+        window.addEventListener('resize', resize, { passive: true });
+
+        for (let i = 0; i < count; i++) {
+          flakes.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 0.9 + Math.random() * 2.1,
+            vy: 0.18 + Math.random() * 0.42,
+            vx: (Math.random() - 0.5) * 0.22,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.16 + Math.random() * 0.42
+          });
+        }
+
+        function tick() {
+          ctx.clearRect(0, 0, w, h);
+          for (const f of flakes) {
+            f.phase += 0.008;
+            f.x += f.vx + Math.sin(f.phase) * 0.18;
+            f.y += f.vy;
+            if (f.y > h + 6) {
+              f.y = -6;
+              f.x = Math.random() * w;
+            }
+            if (f.x < -6) f.x = w + 6;
+            if (f.x > w + 6) f.x = -6;
+
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(224, 237, 255, ${f.alpha})`;
+            ctx.fill();
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function updatePlayUi() {
+        const playing = !audioEl.paused && !audioEl.ended;
+        document.body.classList.toggle('playing', playing);
+        iconPlay.hidden = playing;
+        iconPause.hidden = !playing;
+        playBtn.setAttribute('aria-label', playing ? 'Pausieren' : 'Abspielen');
+      }
+
+      // Wire controls
+      playBtn.addEventListener('click', async () => {
+        if (!mp3BlobUrl) return;
+        try {
+          if (audioEl.paused) {
+            await audioEl.play();
+          } else {
+            audioEl.pause();
+          }
+        } catch (err) {
+          setStatus('Wiedergabe konnte nicht gestartet werden.', true);
+        }
+      });
+
+      rewindBtn.addEventListener('click', () => {
+        audioEl.currentTime = Math.max(0, audioEl.currentTime - 10);
+        seekSlider.value = String(audioEl.currentTime);
+        timeCurrent.textContent = formatTime(audioEl.currentTime);
+        syncSliderVisuals();
+      });
+
+      loopBtn.addEventListener('click', () => {
+        audioEl.loop = !audioEl.loop;
+        loopBtn.setAttribute('aria-pressed', String(audioEl.loop));
+        setStatus(audioEl.loop ? 'Wiederholung aktiviert' : 'Wiederholung deaktiviert');
+      });
+
+      seekSlider.addEventListener('pointerdown', () => { isSeeking = true; });
+      seekSlider.addEventListener('pointerup', () => { isSeeking = false; });
+      seekSlider.addEventListener('pointercancel', () => { isSeeking = false; });
+      seekSlider.addEventListener('change', () => { isSeeking = false; });
+      seekSlider.addEventListener('input', () => {
+        const val = Number(seekSlider.value);
+        timeCurrent.textContent = formatTime(val);
+        syncSliderVisuals();
+        if (Number.isFinite(audioEl.duration)) {
+          audioEl.currentTime = val;
+        }
+      });
+
+      audioEl.addEventListener('play', updatePlayUi);
+      audioEl.addEventListener('pause', updatePlayUi);
+      audioEl.addEventListener('ended', () => {
+        updatePlayUi();
+        if (!audioEl.loop) {
+          seekSlider.value = String(audioEl.duration || meta.duration || 0);
+          syncSliderVisuals();
+        }
+      });
+
+      audioEl.addEventListener('loadedmetadata', () => {
+        const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : meta.duration;
+        seekSlider.max = String(dur);
+        timeTotal.textContent = formatTime(dur);
+        syncSliderVisuals();
+      });
+
+      audioEl.addEventListener('timeupdate', () => {
+        if (isSeeking) return;
+        seekSlider.value = String(audioEl.currentTime);
+        timeCurrent.textContent = formatTime(audioEl.currentTime);
+        syncSliderVisuals();
+      });
+
+      dlMp3Btn.addEventListener('click', () => {
+        if (!mp3BlobUrl || !meta) return;
+        triggerDownload(mp3BlobUrl, meta.mp3Name);
+        setStatus('MP3-Download gestartet.');
+      });
+
+      dlWavBtn.addEventListener('click', async () => {
+        if (!meta || !cryptoKey) return;
+        if (wavBlobUrl) {
+          triggerDownload(wavBlobUrl, meta.wavName);
+          setStatus('WAV-Download gestartet.');
+          return;
+        }
+        dlWavBtn.disabled = true;
+        const origSub = dlWavSub.textContent;
+        try {
+          dlWavSub.textContent = 'Wird geladen (0 %) …';
+          const encWav = await fetchWithProgress('assets/w.bin', (pct) => {
+            dlWavSub.textContent = pct < 100
+              ? `Wird geladen (${pct} %) …`
+              : 'Wird entschlüsselt …';
+          });
+          const wavPlain = await decryptBytes(encWav);
+          const blob = new Blob([wavPlain], { type: 'audio/wav' });
+          wavBlobUrl = URL.createObjectURL(blob);
+          dlWavSub.textContent = origSub;
+          triggerDownload(wavBlobUrl, meta.wavName);
+          setStatus('Studio-WAV bereitgestellt.');
+        } catch (err) {
+          dlWavSub.textContent = origSub;
+          setStatus('Download fehlgeschlagen. Bitte erneut versuchen.', true);
+        } finally {
+          dlWavBtn.disabled = false;
+        }
+      });
+
+      async function boot() {
+        const keyStr = extractKeyFromUrl();
+        if (!keyStr) {
+          showLocked();
+          return;
+        }
+
+        if (!window.crypto || !window.crypto.subtle) {
+          showLocked('Dein Browser unterstützt keine sichere Entschlüsselung (HTTPS erforderlich).');
+          return;
+        }
+
+        try {
+          const rawKey = base64UrlToBytes(keyStr);
+          if (rawKey.byteLength !== 32) {
+            showLocked('Der QR-Code-Link ist unvollständig oder ungültig.');
+            return;
+          }
+
+          cryptoKey = await crypto.subtle.importKey(
+            'raw',
+            rawKey,
+            { name: 'AES-GCM' },
+            false,
+            ['decrypt']
+          );
+
+          initProgress.value = 60;
+          const encMeta = await fetchWithProgress('assets/m.bin');
+          const plainMeta = await decryptBytes(encMeta);
+          meta = JSON.parse(new TextDecoder().decode(plainMeta));
+          initProgress.value = 100;
+
+          // Populate UI only after verified decryption
+          document.title = `${meta.title} — ${meta.subtitle}`;
+          trackSubtitle.textContent = meta.subtitle;
+          trackTitle.textContent = meta.title;
+          trackInstruments.textContent = meta.instruments;
+          seekSlider.max = String(meta.duration);
+          timeTotal.textContent = formatTime(meta.duration);
+          dlMp3Sub.textContent = `320 kbps · ${formatMB(meta.mp3Size)}`;
+          dlWavSub.textContent = `Verlustfrei · ${formatMB(meta.wavSize)}`;
+
+          buildWaveform(meta.peaks || []);
+          syncSliderVisuals();
+
+          loadingView.hidden = true;
+          playerView.hidden = false;
+          document.body.classList.add('unlocked');
+          startSnow();
+
+          // Load & decrypt streaming MP3
+          const encMp3 = await fetchWithProgress('assets/a.bin', (pct) => {
+            audioProgress.value = pct;
+            prepText.textContent = pct < 100
+              ? `Musik wird geladen (${pct} %) …`
+              : 'Wird vorbereitet …';
+          });
+          const plainMp3 = await decryptBytes(encMp3);
+          const mp3Blob = new Blob([plainMp3], { type: 'audio/mpeg' });
+          mp3BlobUrl = URL.createObjectURL(mp3Blob);
+          audioEl.src = mp3BlobUrl;
+
+          audioPrep.hidden = true;
+          playBtn.disabled = false;
+          rewindBtn.disabled = false;
+          loopBtn.disabled = false;
+          seekSlider.disabled = false;
+          dlMp3Btn.disabled = false;
+          dlWavBtn.disabled = false;
+
+          if ('mediaSession' in navigator) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: meta.title,
+              artist: meta.instruments,
+              album: meta.subtitle
+            });
+            navigator.mediaSession.setActionHandler('play', () => audioEl.play());
+            navigator.mediaSession.setActionHandler('pause', () => audioEl.pause());
+          }
+        } catch (err) {
+          showLocked('Der QR-Code ist ungültig oder die Verbindung wurde unterbrochen.');
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

@@ -1,2 +1,3 @@
-# note-26
-Private encrypted static asset
+# Private Archive
+
+Encrypted static content.
