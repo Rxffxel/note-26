@@ -72,14 +72,16 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 28rem;
+      max-width: 26.5rem;
+      min-width: 0;
     }
 
     .card {
+      width: 100%;
       background: var(--surface);
       border: 1px solid var(--surface-border);
       border-radius: 1.75rem;
-      padding: clamp(1.75rem, 5vw, 2.5rem);
+      padding: clamp(1.4rem, 5vw, 2.35rem);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
       box-shadow:
@@ -239,7 +241,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 2px;
+      gap: clamp(1px, 0.45vw, 2px);
+      width: 100%;
+      min-width: 0;
       height: 3.4rem;
       padding: 0 2px;
       margin-bottom: -0.75rem;
@@ -248,7 +252,7 @@
 
     .wave-bar {
       flex: 1 1 0;
-      min-width: 2px;
+      min-width: 1px;
       border-radius: 999px;
       background: rgba(201, 221, 244, 0.22);
       transition: background-color 0.16s ease, transform 0.2s ease;
